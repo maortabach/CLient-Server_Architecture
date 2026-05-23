@@ -1,0 +1,174 @@
+<svg width="680" viewBox="0 0 680 980" xmlns="http://www.w3.org/2000/svg" role="img" style="font-family: ui-sans-serif, system-ui, sans-serif; background: white;">
+  <title>STOMP Emergency Reporting System — Architecture</title>
+  <desc>C++ two-thread client communicates with a Java STOMP server supporting thread-per-client and reactor concurrency models.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: ui-sans-serif, system-ui, sans-serif; fill: #1a1a1a; }
+      .th { font-size: 14px; font-weight: 600; }
+      .ts { font-size: 12px; fill: #555; }
+    </style>
+  </defs>
+
+  <!-- CLIENT boundary -->
+  <rect x="30" y="30" width="294" height="560" rx="14" fill="none" stroke="#534AB7" stroke-width="1" stroke-dasharray="5 3"/>
+  <text font-size="13" font-weight="500" x="177" y="22" text-anchor="middle" fill="#534AB7">C++ Client</text>
+
+  <!-- keyboardInput thread -->
+  <rect x="46" y="44" width="262" height="136" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text class="th" fill="#3C3489" x="177" y="68" text-anchor="middle" dominant-baseline="central">keyboardInput thread</text>
+  <text class="ts" fill="#534AB7" x="177" y="88" text-anchor="middle" dominant-baseline="central">reads stdin line by line</text>
+  <text class="ts" fill="#534AB7" x="177" y="104" text-anchor="middle" dominant-baseline="central">login → CONNECT frame</text>
+  <text class="ts" fill="#534AB7" x="177" y="120" text-anchor="middle" dominant-baseline="central">join → SUBSCRIBE frame</text>
+  <text class="ts" fill="#534AB7" x="177" y="136" text-anchor="middle" dominant-baseline="central">exit → UNSUBSCRIBE frame</text>
+  <text class="ts" fill="#534AB7" x="177" y="152" text-anchor="middle" dominant-baseline="central">report → SEND frames (from JSON)</text>
+  <text class="ts" fill="#534AB7" x="177" y="168" text-anchor="middle" dominant-baseline="central">logout → DISCONNECT  ·  summary → file</text>
+
+  <!-- Shared state -->
+  <rect x="46" y="200" width="262" height="84" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+  <text class="th" fill="#444441" x="177" y="222" text-anchor="middle" dominant-baseline="central">Shared state (mutex-guarded)</text>
+  <text class="ts" fill="#5F5E5A" x="177" y="242" text-anchor="middle" dominant-baseline="central">channelMap · receiptMap</text>
+  <text class="ts" fill="#5F5E5A" x="177" y="258" text-anchor="middle" dominant-baseline="central">clientsRegistered (user → events[])</text>
+  <text class="ts" fill="#5F5E5A" x="177" y="274" text-anchor="middle" dominant-baseline="central">userConnected · isRunning (atomic)</text>
+
+  <!-- communicator thread -->
+  <rect x="46" y="304" width="262" height="110" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text class="th" fill="#3C3489" x="177" y="328" text-anchor="middle" dominant-baseline="central">communicator thread</text>
+  <text class="ts" fill="#534AB7" x="177" y="348" text-anchor="middle" dominant-baseline="central">waits on condition_variable</text>
+  <text class="ts" fill="#534AB7" x="177" y="364" text-anchor="middle" dominant-baseline="central">CONNECTED → login ok</text>
+  <text class="ts" fill="#534AB7" x="177" y="380" text-anchor="middle" dominant-baseline="central">RECEIPT → print from receiptMap</text>
+  <text class="ts" fill="#534AB7" x="177" y="396" text-anchor="middle" dominant-baseline="central">ERROR → disconnect + notify</text>
+
+  <!-- ConnectionHandler C++ -->
+  <rect x="46" y="434" width="262" height="86" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text class="th" fill="#0C447C" x="177" y="458" text-anchor="middle" dominant-baseline="central">ConnectionHandler (Boost.Asio)</text>
+  <text class="ts" fill="#185FA5" x="177" y="478" text-anchor="middle" dominant-baseline="central">TCP socket to server</text>
+  <text class="ts" fill="#185FA5" x="177" y="494" text-anchor="middle" dominant-baseline="central">sendFrameAscii / getFrameAscii</text>
+  <text class="ts" fill="#185FA5" x="177" y="510" text-anchor="middle" dominant-baseline="central">null-byte (\0) frame delimiter</text>
+
+  <!-- StompFrame C++ -->
+  <rect x="46" y="540" width="262" height="36" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+  <text class="th" fill="#0C447C" x="177" y="556" text-anchor="middle" dominant-baseline="central">StompFrame  (serialize / parse)</text>
+  <text class="ts" fill="#185FA5" x="177" y="572" text-anchor="middle" dominant-baseline="central">command · headers · body</text>
+
+  <!-- client internal arrows -->
+  <path d="M177 180 L177 198" fill="none" stroke="#3C3489" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M177 284 L177 302" fill="none" stroke="#3C3489" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M177 414 L177 432" fill="none" stroke="#0C447C" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M177 520 L177 538" fill="none" stroke="#0C447C" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- WIRE -->
+  <text font-size="11" x="340" y="482" text-anchor="middle" fill="#888780" font-family="ui-sans-serif,system-ui,sans-serif">TCP / STOMP</text>
+  <text font-size="11" x="340" y="498" text-anchor="middle" fill="#888780" font-family="ui-sans-serif,system-ui,sans-serif">null-terminated</text>
+  <line x1="310" y1="490" x2="370" y2="490" stroke="#888780" stroke-width="1.5" stroke-dasharray="5 3"/>
+
+  <!-- SERVER boundary -->
+  <rect x="356" y="30" width="294" height="560" rx="14" fill="none" stroke="#0F6E56" stroke-width="1" stroke-dasharray="5 3"/>
+  <text font-size="13" font-weight="500" x="503" y="22" text-anchor="middle" fill="#0F6E56">Java Server</text>
+
+  <!-- StompServer -->
+  <rect x="372" y="44" width="262" height="66" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text class="th" fill="#0F6E56" x="503" y="68" text-anchor="middle" dominant-baseline="central">StompServer</text>
+  <text class="ts" fill="#1D9E75" x="503" y="88" text-anchor="middle" dominant-baseline="central">args[1]=tpc → thread-per-client</text>
+  <text class="ts" fill="#1D9E75" x="503" y="104" text-anchor="middle" dominant-baseline="central">args[1]=reactor → NIO reactor</text>
+
+  <!-- Thread-per-client -->
+  <rect x="372" y="130" width="122" height="130" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text class="th" fill="#0F6E56" x="433" y="152" text-anchor="middle" dominant-baseline="central">Thread-per-client</text>
+  <text class="ts" fill="#1D9E75" x="433" y="172" text-anchor="middle" dominant-baseline="central">BaseServer</text>
+  <text class="ts" fill="#1D9E75" x="433" y="188" text-anchor="middle" dominant-baseline="central">1 thread per</text>
+  <text class="ts" fill="#1D9E75" x="433" y="204" text-anchor="middle" dominant-baseline="central">connection</text>
+  <text class="ts" fill="#1D9E75" x="433" y="222" text-anchor="middle" dominant-baseline="central">Blocking I/O</text>
+  <text class="ts" fill="#1D9E75" x="433" y="248" text-anchor="middle" dominant-baseline="central">BlockingHandler</text>
+
+  <!-- Reactor -->
+  <rect x="512" y="130" width="122" height="130" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text class="th" fill="#0F6E56" x="573" y="152" text-anchor="middle" dominant-baseline="central">Reactor</text>
+  <text class="ts" fill="#1D9E75" x="573" y="172" text-anchor="middle" dominant-baseline="central">NIO Selector</text>
+  <text class="ts" fill="#1D9E75" x="573" y="188" text-anchor="middle" dominant-baseline="central">1 selector thread</text>
+  <text class="ts" fill="#1D9E75" x="573" y="204" text-anchor="middle" dominant-baseline="central">+ ActorThreadPool</text>
+  <text class="ts" fill="#1D9E75" x="573" y="222" text-anchor="middle" dominant-baseline="central">Non-blocking I/O</text>
+  <text class="ts" fill="#1D9E75" x="573" y="248" text-anchor="middle" dominant-baseline="central">NonBlockingHandler</text>
+
+  <path d="M503 110 L433 128" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M503 110 L573 128" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- StompProtocol -->
+  <rect x="372" y="280" width="262" height="118" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text class="th" fill="#0F6E56" x="503" y="303" text-anchor="middle" dominant-baseline="central">StompProtocol (per connection)</text>
+  <text class="ts" fill="#1D9E75" x="503" y="323" text-anchor="middle" dominant-baseline="central">CONNECT → check pass → CONNECTED/ERROR</text>
+  <text class="ts" fill="#1D9E75" x="503" y="339" text-anchor="middle" dominant-baseline="central">SUBSCRIBE → subscribe + RECEIPT</text>
+  <text class="ts" fill="#1D9E75" x="503" y="355" text-anchor="middle" dominant-baseline="central">UNSUBSCRIBE → unsubscribe + RECEIPT</text>
+  <text class="ts" fill="#1D9E75" x="503" y="371" text-anchor="middle" dominant-baseline="central">SEND → broadcast MESSAGE to channel</text>
+  <text class="ts" fill="#1D9E75" x="503" y="387" text-anchor="middle" dominant-baseline="central">DISCONNECT → RECEIPT + disconnect</text>
+
+  <!-- ConnectionsImpl -->
+  <rect x="372" y="418" width="262" height="102" rx="8" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text class="th" fill="#0F6E56" x="503" y="441" text-anchor="middle" dominant-baseline="central">ConnectionsImpl (shared)</text>
+  <text class="ts" fill="#1D9E75" x="503" y="461" text-anchor="middle" dominant-baseline="central">ConcurrentHashMap: id → handler</text>
+  <text class="ts" fill="#1D9E75" x="503" y="477" text-anchor="middle" dominant-baseline="central">channels: name → Set&lt;subId&gt;</text>
+  <text class="ts" fill="#1D9E75" x="503" y="493" text-anchor="middle" dominant-baseline="central">passCodes: login → password</text>
+  <text class="ts" fill="#1D9E75" x="503" y="509" text-anchor="middle" dominant-baseline="central">send(id) · send(channel) · disconnect</text>
+
+  <!-- StompEncoderDecoder -->
+  <rect x="372" y="540" width="262" height="36" rx="8" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+  <text class="th" fill="#3B6D11" x="503" y="556" text-anchor="middle" dominant-baseline="central">StompEncoderDecoder</text>
+  <text class="ts" fill="#639922" x="503" y="572" text-anchor="middle" dominant-baseline="central">byte-by-byte decode · \0 terminates frame</text>
+
+  <!-- server internal arrows -->
+  <path d="M503 260 L503 278" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M503 398 L503 416" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M503 520 L503 538" fill="none" stroke="#1a1a1a" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- STOMP FRAME FLOWS -->
+  <rect x="30" y="618" width="620" height="320" rx="14" fill="none" stroke="#b4b2a9" stroke-width="0.8" stroke-dasharray="4 3"/>
+  <text font-size="13" font-weight="500" x="340" y="610" text-anchor="middle" fill="#888780">STOMP frame flow — key sequences</text>
+
+  <!-- Login -->
+  <text font-size="13" font-weight="600" x="56" y="646" fill="#3C3489">Login</text>
+  <rect x="56" y="654" width="80" height="24" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text font-size="11" fill="#3C3489" x="96" y="668" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">CONNECT</text>
+  <line x1="138" y1="666" x2="200" y2="666" stroke="#534AB7" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="202" y="654" width="96" height="24" rx="4" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text font-size="11" fill="#0F6E56" x="250" y="668" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">CONNECTED / ERROR</text>
+  <line x1="300" y1="666" x2="350" y2="666" stroke="#1D9E75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text font-size="11" x="356" y="670" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">client acknowledges</text>
+
+  <!-- Subscribe -->
+  <text font-size="13" font-weight="600" x="56" y="704" fill="#3C3489">Subscribe</text>
+  <rect x="56" y="712" width="96" height="24" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text font-size="11" fill="#3C3489" x="104" y="726" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">SUBSCRIBE + receipt</text>
+  <line x1="154" y1="724" x2="200" y2="724" stroke="#534AB7" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="202" y="712" width="72" height="24" rx="4" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text font-size="11" fill="#0F6E56" x="238" y="726" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">RECEIPT</text>
+  <line x1="276" y1="724" x2="320" y2="724" stroke="#1D9E75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text font-size="11" x="326" y="728" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">stored in receiptMap</text>
+
+  <!-- Report -->
+  <text font-size="13" font-weight="600" x="56" y="762" fill="#3C3489">Report event</text>
+  <rect x="56" y="770" width="56" height="24" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text font-size="11" fill="#3C3489" x="84" y="784" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">SEND</text>
+  <line x1="114" y1="782" x2="160" y2="782" stroke="#534AB7" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="162" y="770" width="88" height="24" rx="4" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text font-size="11" fill="#0F6E56" x="206" y="784" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">broadcast MESSAGE</text>
+  <line x1="252" y1="782" x2="296" y2="782" stroke="#1D9E75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text font-size="11" x="302" y="782" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">all channel subscribers receive it</text>
+  <text font-size="11" x="302" y="798" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">client stores Event locally for summary</text>
+
+  <!-- Logout -->
+  <text font-size="13" font-weight="600" x="56" y="828" fill="#3C3489">Logout</text>
+  <rect x="56" y="836" width="80" height="24" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+  <text font-size="11" fill="#3C3489" x="96" y="850" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">DISCONNECT</text>
+  <line x1="138" y1="848" x2="184" y2="848" stroke="#534AB7" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="186" y="836" width="72" height="24" rx="4" fill="#E1F5EE" stroke="#1D9E75" stroke-width="0.5"/>
+  <text font-size="11" fill="#0F6E56" x="222" y="850" text-anchor="middle" dominant-baseline="central" font-family="ui-sans-serif,system-ui,sans-serif">RECEIPT</text>
+  <line x1="260" y1="848" x2="304" y2="848" stroke="#1D9E75" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text font-size="11" x="310" y="852" fill="#555" font-family="ui-sans-serif,system-ui,sans-serif">client closes socket, clears userConnected</text>
+
+  <!-- Summary note -->
+  <rect x="56" y="874" width="560" height="50" rx="6" fill="#F1EFE8" stroke="#d3d1c7" stroke-width="0.5"/>
+  <text font-size="13" font-weight="600" x="80" y="896" fill="#444441">summary &lt;channel&gt; &lt;user&gt; &lt;file&gt;</text>
+  <text font-size="11" x="80" y="914" fill="#5F5E5A" font-family="ui-sans-serif,system-ui,sans-serif">Local only — filters clientsRegistered, sorts by date, writes stats + event list to disk. No server round-trip.</text>
+</svg>
